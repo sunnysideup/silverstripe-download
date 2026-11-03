@@ -34,11 +34,17 @@ class DownloadFile extends Controller
         Config::modify()->set(ContentNegotiator::class, 'enabled', false);
         // response header
         $header = $this->getResponse();
-        $header->addHeader('Pragma', 'no-cache');
-        $header->addHeader('Expires', 0);
         $header->addHeader('X-Robots-Tag', 'noindex');
-        $header->addHeader('cache-control', 'no-cache, no-store, must-revalidate');
-        HTTPCacheControlMiddleware::singleton()->disableCache();
+        $maxAge = $this->getCacheMaxAgeInSeconds();
+        if ($maxAge > 0) {
+            // allow browsers and CDNs to cache the file for a while
+            HTTPCacheControlMiddleware::singleton()->publicCache(true, $maxAge);
+        } else {
+            $header->addHeader('Pragma', 'no-cache');
+            $header->addHeader('Expires', 0);
+            $header->addHeader('cache-control', 'no-cache, no-store, must-revalidate');
+            HTTPCacheControlMiddleware::singleton()->disableCache();
+        }
         // return data
         $data = $this->getFileData();
         $fileName = $this->getFileName();
@@ -80,6 +86,15 @@ class DownloadFile extends Controller
         return function () {
             return $this->renderWith(static::class);
         };
+    }
+
+    /**
+     * How long (in seconds) can browsers and CDNs cache the response?
+     * 0 = not at all (default).
+     */
+    protected function getCacheMaxAgeInSeconds(): int
+    {
+        return 0;
     }
 
     protected function getMaxAgeInMinutes(): ?int
