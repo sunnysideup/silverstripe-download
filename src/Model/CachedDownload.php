@@ -54,13 +54,9 @@ class CachedDownload extends DataObject implements Flushable
     public static function flush()
     {
         if (Security::database_is_ready() && DB::get_schema()->hasTable('CachedDownload')) {
-            if (!Controller::curr() instanceof Controller || Controller::curr()::class === DevBuildController::class) {
-                return;
-            }
-
             $list = self::get();
             foreach ($list as $item) {
-                if ($item->DeleteOnFlush) {
+                if ($item->DeleteOnFlush || $item->IsExpiredFile()) {
                     $item->delete();
                 }
             }
@@ -69,6 +65,9 @@ class CachedDownload extends DataObject implements Flushable
 
     public static function inst(string $myLink, ?string $title = ''): self
     {
+        // MyLink is a Varchar(255): use the same (truncated) value for lookup and storage
+        // so we do not create a new record on every request for a long name.
+        $myLink = substr($myLink, 0, 255);
         $obj = self::get()->filter(['MyLink' => $myLink])->first();
         if (! $obj) {
             $obj = self::create();
@@ -81,7 +80,7 @@ class CachedDownload extends DataObject implements Flushable
         return $obj;
     }
 
-    private static $max_age_in_minutes = 60;
+    private static $max_age_in_minutes = 10;
 
     private static $table_name = 'CachedDownload';
 
@@ -120,11 +119,13 @@ class CachedDownload extends DataObject implements Flushable
     private static $summary_fields = [
         'Title' => 'Name',
         'MyLink' => 'Link',
+        'SizeOfFile' => 'Size of File',
         'HasControlledAccess.Nice' => 'Controlled Access',
     ];
 
     private static $casting = [
-        'IsExpired.Nice' => 'Boolean',
+        'IsExpired' => 'Boolean',
+        'SizeOfFile' => 'String',
     ];
 
     #[Override]
@@ -178,7 +179,7 @@ class CachedDownload extends DataObject implements Flushable
             $this->deleteFile();
         }
 
-        if ($this->IsExperiredFile()) {
+        if ($this->IsExpiredFile()) {
             $this->deleteFile();
         }
     }
@@ -199,7 +200,7 @@ class CachedDownload extends DataObject implements Flushable
         $this->write();
         $path = $this->getFilePath(true);
         if ($path && file_exists($path)) {
-            if ($this->ControlledAccessFile()->Name !== $fileNameToSave) {
+            if ($this->HasControlledAccess && $this->ControlledAccessFile()->Name !== $fileNameToSave) {
                 $this->deleteFile();
             } else {
                 return file_get_contents($path);
@@ -255,7 +256,7 @@ class CachedDownload extends DataObject implements Flushable
         return $this->LastEdited && strtotime((string) $this->LastEdited) < $maxCacheAge;
     }
 
-    public function IsExperiredFile(?string $path = ''): bool
+    public function IsExpiredFile(?string $path = ''): bool
     {
         if (! $path) {
             $path = $this->getFilePath();
