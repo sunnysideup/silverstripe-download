@@ -33,7 +33,7 @@ class CreateProtectedDownloadAsset
     public static function register_download_asset_from_local_path(string $fromPath, string $fileNameToSave): File
     {
         // only works if it is in assets folder!s
-        $tmpPath = Controller::join_links(ASSETS_PATH, rand() . '-' . basename($fromPath));
+        $tmpPath = Controller::join_links(ASSETS_PATH, random_int(0, mt_getrandmax()) . '-' . basename($fromPath));
         if (file_exists($tmpPath)) {
             unlink($tmpPath);
         }

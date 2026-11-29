@@ -35,6 +35,7 @@ class DownloadFile extends Controller
         // response header
         $header = $this->getResponse();
         $header->addHeader('X-Robots-Tag', 'noindex');
+
         $maxAge = $this->getCacheMaxAgeInSeconds();
         if ($maxAge > 0) {
             // allow browsers and CDNs to cache the file for a while
@@ -83,9 +84,7 @@ class DownloadFile extends Controller
      */
     protected function getCallbackToCreateDownloadFile(): callable
     {
-        return function () {
-            return $this->renderWith(static::class);
-        };
+        return fn() => $this->renderWith(static::class);
     }
 
     /**

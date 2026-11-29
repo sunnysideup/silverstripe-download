@@ -6,7 +6,6 @@ use SilverStripe\Assets\File;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\Flushable;
-use SilverStripe\Dev\DevBuildController;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\ReadonlyField;
 use SilverStripe\ORM\DataObject;
@@ -205,10 +204,9 @@ class CachedDownload extends DataObject implements Flushable
         $data = $callBackIfEmpty();
         if ($data) {
             return $this->WarmCache($data, $fileNameToSave);
-        } else {
-            user_error('Could not create download file');
-            return 'Could not create download file';
         }
+        user_error('Could not create download file');
+        return 'Could not create download file';
     }
 
     public function WarmCache(string $data, ?string $fileNameToSave = ''): string
@@ -216,27 +214,26 @@ class CachedDownload extends DataObject implements Flushable
         if ($this->HasControlledAccess) {
             // file should have already been created during callback!
             $file = CreateProtectedDownloadAsset::get_file_from_file_name($fileNameToSave);
-            if ($file && $file->exists()) {
+            if ($file instanceof File && $file->exists()) {
                 // all done
             } else {
                 $file = CreateProtectedDownloadAsset::register_download_asset_from_string($data, $fileNameToSave);
             }
-            if ($file && $file->exists()) {
+            if ($file instanceof File && $file->exists()) {
                 $this->ControlledAccessFileID = $file->ID;
                 $this->write();
             }
             return $data;
-        } else {
-            $filePath = $this->getFilePath();
-            if ($filePath !== '' && $filePath !== '0') {
-                if ($this->createDirRecursively(dirname($filePath))) {
-                    file_put_contents($filePath, $data);
-                    return $data;
-                }
-            } else {
-                user_error('file path is empty');
+        }
+        $filePath = $this->getFilePath();
+        if ($filePath !== '' && $filePath !== '0') {
+            if ($this->createDirRecursively(dirname($filePath))) {
+                file_put_contents($filePath, $data);
                 return $data;
             }
+        } else {
+            user_error('file path is empty');
+            return $data;
         }
         return $data;
     }
@@ -324,7 +321,7 @@ class CachedDownload extends DataObject implements Flushable
         $units = ['KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
         $factor = floor(log($bytes, 1024));
 
-        return sprintf('%.2f %s', $bytes / pow(1024, $factor), $units[$factor - 1]);
+        return sprintf('%.2f %s', $bytes / 1024 ** $factor, $units[$factor - 1]);
     }
 
     protected function createDirRecursively(string $path, int $permissions = 0755): bool
