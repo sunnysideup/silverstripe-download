@@ -6,6 +6,7 @@ use Override;
 use SilverStripe\Assets\File;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
+use SilverStripe\Core\Convert;
 use SilverStripe\Core\Flushable;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\ReadonlyField;
@@ -151,7 +152,7 @@ class CachedDownload extends DataObject implements Flushable
                 ),
                 LiteralField::create(
                     'ReviewCurrentOne',
-                    '<p class="message good"><a href="' . $this->MyLink . '">Review current version</a></p>',
+                    '<p class="message good"><a href="' . Convert::raw2att($this->MyLink) . '">Review current version</a></p>',
                 ),
                 LiteralField::create(
                     'ReviewEarlierRecords',
@@ -362,6 +363,10 @@ class CachedDownload extends DataObject implements Flushable
                 }
             }
         } else {
+            if (str_contains((string) $this->MyLink, '..') || str_contains((string) $this->MyLink, "\0")) {
+                return '';
+            }
+
             $path = self::file_path($this->MyLink);
         }
 
