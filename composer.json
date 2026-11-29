@@ -12,11 +12,12 @@
     ],
     "license": "BSD-3-Clause",
     "require": {
+        "php": "^8.3",
         "silverstripe/framework": "^6.0",
         "silverstripe/admin": "^3.0"
     },
     "require-dev": {
-        "sunnysideup/sswebpack_engine_only": "^5.0-dev",
+        "sunnysideup/sswebpack_engine_only": "^20.0",
         "silverleague/ideannotator": "*"
     },
     "autoload": {
