@@ -63,7 +63,21 @@ class DownloadFile extends Controller
     protected function getFileData(): string
     {
         $obj = $this->findOrCreateCachedDownload();
-        return $obj->getData($this->getCallbackToCreateDownloadFile(), $this->getFileName());
+        return $obj->getData(
+            $this->getCallbackToCreateDownloadFile(),
+            $this->getFileName(),
+            $this->getCheckCanViewOfCachedFile()
+        );
+    }
+
+    /**
+     * Does the current user need view access to the cached file itself (controlled access only)?
+     * Only return false if the controller does its own permission check AND
+     * getFileName() is different for every different content.
+     */
+    protected function getCheckCanViewOfCachedFile(): bool
+    {
+        return true;
     }
 
     protected function findOrCreateCachedDownload(): CachedDownload

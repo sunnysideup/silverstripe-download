@@ -194,12 +194,14 @@ class CachedDownload extends DataObject implements Flushable
      * Returns file details.
      * If the cache is expired, it redoes (warms) the cache.
      * Otherwise straight from the cached file
+     * Only set $checkCanView to false if the caller has already checked that the
+     * current user may have the content of the file named $fileNameToSave.
      */
-    public function getData(callable $callBackIfEmpty, string $fileNameToSave): string
+    public function getData(callable $callBackIfEmpty, string $fileNameToSave, bool $checkCanView = true): string
     {
         // check for latest data!
         $this->write();
-        $path = $this->getFilePath(true);
+        $path = $this->getFilePath($checkCanView);
         if ($path && file_exists($path)) {
             if ($this->HasControlledAccess && $this->ControlledAccessFile()->Name !== $fileNameToSave) {
                 $this->deleteFile();
@@ -318,13 +320,14 @@ class CachedDownload extends DataObject implements Flushable
     public function deleteFile()
     {
         $path = $this->getFilePath();
-        if ($path && file_exists($path) && is_file($path)) {
-            unlink($path);
+        // not exists(): that is false once the file is gone, which would leave the record behind
+        $file = $this->ControlledAccessFile();
+        if ($file && $file->isInDB()) {
+            $file->doArchive();
         }
 
-        $file = $this->ControlledAccessFile();
-        if ($file && $file->exists()) {
-            $file->doArchive();
+        if ($path && file_exists($path) && is_file($path)) {
+            unlink($path);
         }
 
         // do not repeat...

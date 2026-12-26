@@ -10,6 +10,12 @@
 
 ## TL;DR
 
+### Features
+
+- Base controller for downloads, with cached copies (`CachedDownload`).
+- Controlled access downloads are saved as assets that only administrators can view directly.
+- `register_download_asset_from_local_path()` saves a file as a protected asset and deletes the original.
+
 ### How to setup:
 
 #### 1. extend `DownloadFile` to add extra functionality / configure how you see fit.
